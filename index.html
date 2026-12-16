@@ -177,6 +177,7 @@
     .top-bar,
     .bank-bar,
     .interface-switch-bar,
+    .section-tabs-bar,
     .signal-bar,
     .word-lights-studio,
     .practice-tools-studio,
@@ -188,6 +189,60 @@
       border: 3px solid var(--ink);
       border-radius: 18px;
       box-shadow: 0 6px 0 var(--ink);
+    }
+
+    .section-tabs-bar {
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .view-nav-pill {
+      background: #fff;
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+      transition: transform 0.1s ease, background 0.12s ease;
+    }
+
+    .view-nav-pill:hover {
+      background: #fef08a;
+    }
+
+    .view-nav-pill:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .view-nav-pill[data-view-tab="pedalboard"].is-active-tab {
+      background: #fde047;
+      outline: 2.5px solid var(--ink);
+      outline-offset: 1px;
+    }
+
+    .view-nav-pill[data-view-tab="monitors"].is-active-tab {
+      background: #86efac;
+      outline: 2.5px solid var(--ink);
+      outline-offset: 1px;
+    }
+
+    .view-nav-pill[data-view-tab="cabs"].is-active-tab {
+      background: #bae6fd;
+      outline: 2.5px solid var(--ink);
+      outline-offset: 1px;
+    }
+
+    .view-nav-pill[data-view-tab="setlist"].is-active-tab {
+      background: #f5d0fe;
+      outline: 2.5px solid var(--ink);
+      outline-offset: 1px;
     }
 
     .top-bar {
@@ -946,6 +1001,25 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+
+    .dock-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dock-body {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 2px dashed rgba(22, 18, 16, 0.25);
+    }
+
+    .merged-cabs-amps-dock.expanded .dock-body {
+      display: flex;
     }
 
     .dock-header-title { margin: 0; font-size: 0.95rem; font-weight: 900; }
@@ -1778,10 +1852,26 @@
     }
 
     .hidden-interface { display: none !important; }
+    .hidden-tab-section { display: none !important; }
   </style>
 </head>
 <body data-backdrop="tweed">
   <div class="app-shell">
+    <nav class="section-tabs-bar" role="tablist" aria-label="Pedalboard Sections">
+      <button class="view-nav-pill is-active-tab" type="button" role="tab" aria-selected="true" data-view-tab="pedalboard">
+        Pedalboard &amp; Presets
+      </button>
+      <button class="view-nav-pill" type="button" role="tab" aria-selected="false" data-view-tab="monitors">
+        Monitors &amp; Word Lights
+      </button>
+      <button class="view-nav-pill" type="button" role="tab" aria-selected="false" data-view-tab="cabs">
+        Cabs &amp; Amps Library
+      </button>
+      <button class="view-nav-pill" type="button" role="tab" aria-selected="false" data-view-tab="setlist">
+        Setlist, Macros &amp; Notes
+      </button>
+    </nav>
+
     <header class="top-bar">
       <div class="brand-group">
         <span class="brand-badge">Tank-G 3D</span>
@@ -1993,44 +2083,49 @@
         <div class="dock-header-row">
           <div>
             <h2 class="dock-header-title">🎛️ Saved Cabs &amp; Amps Library (Merged with 3D Pedalboard)</h2>
-            <p class="dock-header-sub">Load IR/amp files, add slots, replace names, or assign any saved cab/amp directly to Monitor 1 &amp; Monitor 2.</p>
+            <p class="dock-header-sub">Roll up to save vertical space or roll down to load IR/amp files, add slots, replace names, or assign to Monitors 1 &amp; 2.</p>
           </div>
-          <div>
+          <div class="dock-header-actions">
+            <button class="action-btn" id="toggleCabsAmpsDockBtn" type="button" aria-expanded="false">
+              ▼ Roll Down
+            </button>
+          </div>
+        </div>
+
+        <div class="dock-body" id="cabsAmpsDockBody">
+          <div class="file-ingest-row">
             <input type="file" id="multiFilePicker" multiple accept=".wav,.nam,.ir,.json,.txt,.bin,*" style="display:none;" />
             <button class="action-btn" id="openFilesBtn" type="button">Open Files</button>
-          </div>
-        </div>
-
-        <div class="file-ingest-row">
-          <input
-            type="text"
-            id="manualSlotName"
-            class="quick-name-input"
-            placeholder="Add or replace cab/amp slot name (e.g. 4x12 Greenback.wav)"
-          />
-          <select id="manualSlotAutoMode" class="quick-cat-select" aria-label="Slot routing mode">
-            <option value="auto">Auto-Detect (Cab IR vs Amp)</option>
-            <option value="ir">Save to Cabs</option>
-            <option value="amp">Save to Amps</option>
-          </select>
-          <button class="action-btn" id="addManualSlotBtn" type="button">+ Save Slot</button>
-        </div>
-
-        <div class="slots-split-grid">
-          <div class="slot-column">
-            <div class="slot-col-title">
-              <span>Saved to Device Cabs (IR)</span>
-              <span id="irSlotCount">0</span>
-            </div>
-            <div class="slot-list" id="irSlotList"></div>
+            <input
+              type="text"
+              id="manualSlotName"
+              class="quick-name-input"
+              placeholder="Add or replace cab/amp slot name (e.g. 4x12 Greenback.wav)"
+            />
+            <select id="manualSlotAutoMode" class="quick-cat-select" aria-label="Slot routing mode">
+              <option value="auto">Auto-Detect (Cab IR vs Amp)</option>
+              <option value="ir">Save to Cabs</option>
+              <option value="amp">Save to Amps</option>
+            </select>
+            <button class="action-btn" id="addManualSlotBtn" type="button">+ Save Slot</button>
           </div>
 
-          <div class="slot-column">
-            <div class="slot-col-title">
-              <span>Amp / Preamp Slots</span>
-              <span id="ampSlotCount">0</span>
+          <div class="slots-split-grid">
+            <div class="slot-column">
+              <div class="slot-col-title">
+                <span>Saved to Device Cabs (IR)</span>
+                <span id="irSlotCount">0</span>
+              </div>
+              <div class="slot-list" id="irSlotList"></div>
             </div>
-            <div class="slot-list" id="ampSlotList"></div>
+
+            <div class="slot-column">
+              <div class="slot-col-title">
+                <span>Amp / Preamp Slots</span>
+                <span id="ampSlotCount">0</span>
+              </div>
+              <div class="slot-list" id="ampSlotList"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -2419,7 +2514,7 @@
       <div class="manual-modal-body">
         <div class="manual-qa-card">
           <div class="manual-q">Q1: How do all 4 interfaces work together?</div>
-          <p class="manual-a"><strong>Interface 1</strong> holds the 3D stompboxes, dual Amp/IR monitors, and Saved Cabs &amp; Amps library. <strong>Interface 2</strong> controls Word Lights and animations. <strong>Interface 3</strong> adds practice tone tags, low-light dimming, and JSON backup. <strong>Interface 4 (Tab Maker)</strong> tracks string pinches/plucks and audio pitch into guitar tablature.</p>
+          <p class="manual-a"><strong>Interface 1</strong> holds the 3D stompboxes, dual Amp/IR monitors, and Saved Cabs &amp; Amps library (which you can roll up or roll down anytime). <strong>Interface 2</strong> controls Word Lights and animations. <strong>Interface 3</strong> adds practice tone tags, low-light dimming, and JSON backup. <strong>Interface 4 (Tab Maker)</strong> tracks string pinches/plucks and audio pitch into guitar tablature.</p>
         </div>
 
         <div class="manual-qa-card">
@@ -2810,6 +2905,8 @@
     function getDefaultState() {
       return {
         activeInterface: /** @type {"board" | "lights" | "practice" | "tab"} */ ("board"),
+        activeSectionTab: /** @type {"pedalboard" | "monitors" | "cabs" | "setlist"} */ ("pedalboard"),
+        cabsAmpsExpanded: false,
         backdrop: /** @type {"tweed" | "midnight" | "walnut"} */ ("tweed"),
         tunerMuted: false,
         outputRoute: /** @type {"direct" | "xlr" | "poweramp"} */ ("direct"),
@@ -2868,12 +2965,18 @@
       const validInterface = ["board", "lights", "practice", "tab"].includes(parsed.activeInterface)
         ? parsed.activeInterface
         : "board";
+      /** @type {"pedalboard" | "monitors" | "cabs" | "setlist"} */
+      const validSectionTab = ["pedalboard", "monitors", "cabs", "setlist"].includes(parsed.activeSectionTab)
+        ? parsed.activeSectionTab
+        : "pedalboard";
 
       const brightVal = clamp(Number(parsed.wordLights?.brightness) || 85, 10, 100);
       const savedBrightVal = clamp(Number(parsed.wordLights?.savedBrightness) || brightVal || 85, 15, 100);
 
       return {
         activeInterface: validInterface,
+        activeSectionTab: validSectionTab,
+        cabsAmpsExpanded: Boolean(parsed.cabsAmpsExpanded),
         backdrop: /** @type {"tweed" | "midnight" | "walnut"} */ (
           ["tweed", "midnight", "walnut"].includes(parsed.backdrop) ? parsed.backdrop : "tweed"
         ),
@@ -3102,6 +3205,7 @@
       if (!targetList.includes(cleaned)) {
         targetList.push(cleaned);
       }
+      appState.cabsAmpsExpanded = true;
       saveState();
       renderAll();
     }
@@ -3133,6 +3237,14 @@
     const backFromPracticeBtn = /** @type {HTMLButtonElement} */ (document.getElementById("backFromPracticeBtn"));
     const backFromTabBtn = /** @type {HTMLButtonElement} */ (document.getElementById("backFromTabBtn"));
 
+    const viewTabButtons = Array.from(document.querySelectorAll(".view-nav-pill"));
+    const bankBarEl = /** @type {HTMLElement} */ (document.querySelector(".bank-bar"));
+    const signalBarEl = /** @type {HTMLElement} */ (document.querySelector(".signal-bar"));
+    const board2dStageEl = /** @type {HTMLElement} */ (document.querySelector(".board-2d-stage"));
+    const dualMonitorsRowEl = /** @type {HTMLElement} */ (document.querySelector(".dual-monitors-row"));
+    const rack2dFrameEl = /** @type {HTMLElement} */ (document.getElementById("rack2dFrame"));
+    const guitarSuiteBoxEl = /** @type {HTMLElement} */ (document.querySelector(".guitar-suite-box"));
+
     const boardAndCabsInterfaceEl = /** @type {HTMLElement} */ (document.getElementById("boardAndCabsInterface"));
     const wordLightsInterfaceEl = /** @type {HTMLElement} */ (document.getElementById("wordLightsInterface"));
     const practiceToolsInterfaceEl = /** @type {HTMLElement} */ (document.getElementById("practiceToolsInterface"));
@@ -3153,6 +3265,9 @@
     const bleConnectBtn = /** @type {HTMLButtonElement} */ (document.getElementById("bleConnectBtn"));
     const resetPresetBtn = /** @type {HTMLButtonElement} */ (document.getElementById("resetPresetBtn"));
     const copyJsonBtn = /** @type {HTMLButtonElement} */ (document.getElementById("copyJsonBtn"));
+
+    const mergedCabsAmpsDockEl = /** @type {HTMLElement} */ (document.getElementById("mergedCabsAmpsDock"));
+    const toggleCabsAmpsDockBtn = /** @type {HTMLButtonElement} */ (document.getElementById("toggleCabsAmpsDockBtn"));
     const openFilesBtn = /** @type {HTMLButtonElement} */ (document.getElementById("openFilesBtn"));
     const multiFilePickerEl = /** @type {HTMLInputElement} */ (document.getElementById("multiFilePicker"));
     const manualSlotNameEl = /** @type {HTMLInputElement} */ (document.getElementById("manualSlotName"));
@@ -3174,7 +3289,6 @@
     const wordLightsSpeedInputEl = /** @type {HTMLInputElement} */ (document.getElementById("wordLightsSpeedInput"));
     const wordLightsSpeedValEl = /** @type {HTMLElement} */ (document.getElementById("wordLightsSpeedVal"));
     const tankgLightsPreviewStripEl = /** @type {HTMLElement} */ (document.getElementById("tankgLightsPreviewStrip"));
-    const rack2dFrameEl = /** @type {HTMLElement} */ (document.getElementById("rack2dFrame"));
     const rackTopLightsBarEl = /** @type {HTMLElement} */ (document.getElementById("rackTopLightsBar"));
     const rackBotLightsBarEl = /** @type {HTMLElement} */ (document.getElementById("rackBotLightsBar"));
 
@@ -3263,13 +3377,61 @@
       manualModalBackdrop.classList.toggle("open", isOpen);
     }
 
+    function renderCabsAmpsDockState() {
+      const expanded = appState.activeSectionTab === "cabs" || Boolean(appState.cabsAmpsExpanded);
+      mergedCabsAmpsDockEl.classList.toggle("expanded", expanded);
+      toggleCabsAmpsDockBtn.setAttribute("aria-expanded", String(expanded));
+      toggleCabsAmpsDockBtn.textContent = expanded ? "▲ Roll Up" : "▼ Roll Down";
+    }
+
+    function renderSectionTabVisibility() {
+      const tab = appState.activeSectionTab || "pedalboard";
+      viewTabButtons.forEach((btn) => {
+        const el = /** @type {HTMLElement} */ (btn);
+        const isSel = el.dataset.viewTab === tab;
+        el.classList.toggle("is-active-tab", isSel);
+        el.setAttribute("aria-selected", String(isSel));
+      });
+
+      const isBoardTab = tab === "pedalboard";
+      const isMonitorsTab = tab === "monitors";
+      const isCabsTab = tab === "cabs";
+      const isSetlistTab = tab === "setlist";
+
+      bankBarEl.classList.toggle("hidden-tab-section", !isBoardTab);
+      signalBarEl.classList.toggle("hidden-tab-section", !isBoardTab);
+      board2dStageEl.classList.toggle("hidden-tab-section", !isBoardTab && !isMonitorsTab);
+      dualMonitorsRowEl.classList.toggle("hidden-tab-section", !isMonitorsTab);
+      rack2dFrameEl.classList.toggle("hidden-tab-section", !isBoardTab);
+      mergedCabsAmpsDockEl.classList.toggle("hidden-tab-section", !isCabsTab);
+      guitarSuiteBoxEl.classList.toggle("hidden-tab-section", !isSetlistTab);
+    }
+
+    /**
+     * @param {"pedalboard" | "monitors" | "cabs" | "setlist"} tabName
+     */
+    function selectSectionTab(tabName) {
+      appState.activeSectionTab = tabName;
+      if (tabName === "cabs") {
+        appState.cabsAmpsExpanded = true;
+      }
+      saveState();
+      renderSectionTabVisibility();
+      renderCabsAmpsDockState();
+      renderJsonDrawer();
+    }
+
     /**
      * @param {"board" | "lights" | "practice" | "tab"} targetInterface
      */
     function openInterface(targetInterface) {
       appState.activeInterface = targetInterface;
+      if (targetInterface === "board" && !appState.activeSectionTab) {
+        appState.activeSectionTab = "pedalboard";
+      }
       saveState();
       renderInterfaceSwitch();
+      renderSectionTabVisibility();
       if (targetInterface === "lights") {
         renderWordLightsController();
         renderWordLightsMode();
@@ -4604,6 +4766,8 @@
       jsonOutputEl.textContent = JSON.stringify(
         {
           activeInterface: appState.activeInterface,
+          activeSectionTab: appState.activeSectionTab,
+          cabsAmpsExpanded: appState.cabsAmpsExpanded,
           backdrop: appState.backdrop,
           tunerMuted: appState.tunerMuted,
           outputRoute: appState.outputRoute,
@@ -4649,6 +4813,8 @@
     function renderAll() {
       renderBackdropAndTuner();
       renderInterfaceSwitch();
+      renderSectionTabVisibility();
+      renderCabsAmpsDockState();
       renderBankAndSubPresets();
       renderWordLightsController();
       renderDualRigMonitors();
@@ -4661,6 +4827,25 @@
       renderSlotColumns();
       renderJsonDrawer();
     }
+
+    viewTabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const el = /** @type {HTMLElement} */ (btn);
+        const tabName = /** @type {"pedalboard" | "monitors" | "cabs" | "setlist"} */ (el.dataset.viewTab || "pedalboard");
+        if (appState.activeInterface !== "board") {
+          appState.activeInterface = "board";
+          renderInterfaceSwitch();
+        }
+        selectSectionTab(tabName);
+      });
+    });
+
+    toggleCabsAmpsDockBtn.addEventListener("click", () => {
+      appState.cabsAmpsExpanded = !appState.cabsAmpsExpanded;
+      saveState();
+      renderCabsAmpsDockState();
+      renderJsonDrawer();
+    });
 
     openWordLightsInterfaceBtn.addEventListener("click", () => openInterface("lights"));
     openPracticeInterfaceBtn.addEventListener("click", () => openInterface("practice"));
