@@ -1,0 +1,10 @@
+{
+  "name": "Tank-G Pedalboard & Tab Maker",
+  "short_name": "Tank-G Board",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#161210",
+  "theme_color": "#161210",
+  "orientation": "any"
+}
